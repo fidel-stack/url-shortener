@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+# Put the project root on sys.path so `import app` works whether the tests
+# are started with `pytest` or `python -m pytest`, from any directory.
+pythonpath = ["."]
+testpaths = ["tests"]
