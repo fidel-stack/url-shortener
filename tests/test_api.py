@@ -432,3 +432,48 @@ def test_unknown_route_is_json_404(client):
     resp = client.get("/nope")
     assert resp.status_code == 404
     assert "error" in resp.get_json()
+
+
+# ---------------------------------------------------------------------------
+# Request size, unexpected errors, configuration
+# ---------------------------------------------------------------------------
+
+
+def test_oversized_body_is_rejected_with_json_413(client):
+    from app import MAX_BODY_BYTES
+
+    body = '{"url": "' + VALID_URL + '", "pad": "' + "a" * MAX_BODY_BYTES + '"}'
+    resp = client.post("/shorten", data=body, content_type="application/json")
+    assert resp.status_code == 413
+    assert resp.is_json, resp.content_type
+    assert "error" in resp.get_json()
+
+
+def test_unexpected_exception_returns_json_500(client, app, monkeypatch):
+    """A crash inside a view must answer JSON, not Flask's HTML error page."""
+    app.config["PROPAGATE_EXCEPTIONS"] = False
+
+    def boom(length=7):
+        raise RuntimeError("secret internal detail")
+
+    monkeypatch.setattr("app.routes.generate_code", boom)
+    resp = client.post("/shorten", json={"url": VALID_URL})
+    assert resp.status_code == 500
+    assert resp.is_json, resp.content_type
+    assert resp.get_json() == {"error": "internal server error"}
+    assert "secret internal detail" not in resp.get_data(as_text=True)
+
+
+def test_in_memory_database_is_refused_at_startup():
+    from app import create_app
+
+    with pytest.raises(ValueError, match="memory"):
+        create_app(database=":memory:")
+
+
+def test_in_memory_database_from_env_is_refused(monkeypatch):
+    from app import create_app
+
+    monkeypatch.setenv("URLSHORT_DB", ":memory:")
+    with pytest.raises(ValueError, match="memory"):
+        create_app()

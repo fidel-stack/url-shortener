@@ -150,3 +150,16 @@ def not_found(_error):
 @bp.app_errorhandler(405)
 def method_not_allowed(_error):
     return jsonify({"error": "method not allowed"}), 405
+
+
+@bp.app_errorhandler(413)
+def payload_too_large(_error):
+    return jsonify({"error": "request body too large"}), 413
+
+
+# Unexpected exceptions (a locked or unreadable database, a bug) reach this
+# handler as InternalServerError. Answer with JSON like every other error,
+# and keep the details in the server log rather than in the response.
+@bp.app_errorhandler(500)
+def internal_error(_error):
+    return jsonify({"error": "internal server error"}), 500

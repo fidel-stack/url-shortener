@@ -13,10 +13,12 @@ A small URL shortener web API in Python using **Flask** and **SQLite** (stdlib
 | `GET`  | `/stats/<code>`| Return stored URL and click count        | `200`          |
 | `GET`  | `/health`      | Liveness check                           | `200`          |
 
-Errors are always JSON — `{"error": "..."}` with `400`, `404`, `405` or `500` —
-including **routing-level** errors (unmatched paths, disallowed methods), which
-are handled by blueprint-registered `app_errorhandler`s so they are never Flask's
-default HTML pages.
+Errors are always JSON — `{"error": "..."}` with `400`, `404`, `405`, `413` or
+`500` — including **routing-level** errors (unmatched paths, disallowed
+methods), oversized request bodies and unexpected server errors, which are
+handled by blueprint-registered `app_errorhandler`s so they are never Flask's
+default HTML pages. A `500` never includes exception details; those go to the
+server log.
 
 ### `POST /shorten`
 
@@ -37,6 +39,9 @@ any scheme other than `http`/`https` (`ftp:`, `javascript:`, `data:`,
 embedded credentials (`user:pass@`), any whitespace or control character,
 length over **2048** characters, and unparseable URLs (bad IPv6 literal,
 malformed or out-of-range port).
+
+Request bodies over **16 KB** are rejected with `413` before they are parsed (a
+valid body with a 2048-character URL is about 2 KB).
 
 ### `GET /<code>`
 
@@ -93,6 +98,8 @@ verbatim) and `x'; DROP TABLE urls;--` as a code (rejected as `404`).
 
 ## Setup
 
+Requires Python 3.10 or newer.
+
 ```console
 $ python3 -m venv .venv
 $ .venv/bin/pip install -r requirements.txt
@@ -106,7 +113,9 @@ $ URLSHORT_DB=shortener.db .venv/bin/flask --app "app:create_app()" run
 ```
 
 The database path comes from `URLSHORT_DB` (default `shortener.db`) and is
-created on startup. Set `FLASK_DEBUG=1` for auto-reload.
+created on startup. It must be a file path: `:memory:` is refused at startup,
+because each request opens its own connection and every new in-memory
+connection would be an empty database. Set `FLASK_DEBUG=1` for auto-reload.
 
 ## Web UI (manual testing)
 
@@ -129,9 +138,12 @@ assigns to `innerHTML`.
 ## Tests
 
 ```console
-$ .venv/bin/python -m pytest -q
-74 passed in 1.62s
+$ .venv/bin/pytest -q
+79 passed in 0.60s
 ```
+
+`pyproject.toml` puts the project root on the import path, so `pytest` and
+`python -m pytest` both work, from this folder or any other.
 
 Each test gets its own throwaway SQLite file (`tmp_path`), so tests are
 isolated and parallel-safe by construction. Coverage includes:
@@ -149,6 +161,8 @@ isolated and parallel-safe by construction. Coverage includes:
   exactly `MAX_GENERATE_ATTEMPTS` calls and stores nothing
 - URL conflicts return the pre-existing shared code
 - persistence across app instances; parameterized-query payload round-trips
+- bodies over the size limit → JSON `413`; an unexpected exception → JSON
+  `500` with no internal details; `:memory:` refused at startup
 
 ## Project layout
 
@@ -163,6 +177,7 @@ app/
 tests/
   conftest.py     # fixtures: per-test app + client
   test_api.py     # main paths and edge cases
+pyproject.toml      # pytest settings (import path, test folder)
 requirements.txt
 README.md
 ```

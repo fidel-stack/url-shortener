@@ -29,8 +29,7 @@ def connect(db_path: str) -> sqlite3.Connection:
 
 def init_db(db_path: str) -> None:
     """Create the schema if it does not exist yet."""
-    if db_path != ":memory:":
-        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     conn = connect(db_path)
     try:
         conn.executescript(SCHEMA)
