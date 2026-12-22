@@ -3,6 +3,20 @@
 A small URL shortener web API in Python using **Flask** and **SQLite** (stdlib
 `sqlite3`, no ORM).
 
+## Try it in your browser
+
+**Live demo: <https://fidel-stack.github.io/url-shortener/>**
+
+The demo page runs this repo's real `app/` code (Flask and SQLite) inside your
+browser with [Pyodide](https://pyodide.org/), so there is no server to set up.
+You can shorten URLs, see the API's exact JSON responses and errors, open the
+short links (which counts clicks) and look up stats. Links are saved in your
+browser only, so a short link opens only on the device and browser that made
+it. The first visit downloads Python (about 8 MB), which takes a few seconds.
+
+The page lives in [`docs/`](docs/) and is published with GitHub Pages. To run
+the API itself, see [Setup](#setup) and [Run](#run) below.
+
 ## Endpoints
 
 | Method | Path           | Description                              | Success        |
@@ -139,7 +153,7 @@ assigns to `innerHTML`.
 
 ```console
 $ .venv/bin/pytest -q
-79 passed in 0.60s
+85 passed in 0.60s
 ```
 
 `pyproject.toml` puts the project root on the import path, so `pytest` and
@@ -163,6 +177,8 @@ isolated and parallel-safe by construction. Coverage includes:
 - persistence across app instances; parameterized-query payload round-trips
 - bodies over the size limit → JSON `413`; an unexpected exception → JSON
   `500` with no internal details; `:memory:` refused at startup
+- the live demo's bridge (`docs/bridge.py`): requests, redirects, stats,
+  listing and clearing links; the demo page never uses `innerHTML`
 
 ## Project layout
 
@@ -174,9 +190,14 @@ app/
   routes.py       # /, /shorten, /<code>, /stats/<code>
   static/
     index.html    # manual-testing UI: plain HTML + vanilla JS, no build step
+docs/             # live demo, published with GitHub Pages
+  index.html      # demo page
+  demo.js         # starts Pyodide, installs Flask, loads app/ from this repo
+  bridge.py       # sends the page's requests through Flask's test client
 tests/
   conftest.py     # fixtures: per-test app + client
   test_api.py     # main paths and edge cases
+  test_demo_bridge.py  # the demo's bridge and page safety
 pyproject.toml      # pytest settings (import path, test folder)
 requirements.txt
 README.md
