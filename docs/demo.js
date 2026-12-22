@@ -110,6 +110,18 @@
     });
   }
 
+  // Read /data back from IndexedDB. Another tab (for example one that just
+  // opened a short link and counted a click) may have saved newer data, and
+  // without this a later save() from here would write over it.
+  function reload() {
+    if (!persistent) {
+      return Promise.resolve();
+    }
+    return new Promise(function (resolve) {
+      pyodide.FS.syncfs(true, function () { resolve(); });
+    });
+  }
+
   function mountStorage() {
     var FS = pyodide.FS;
     FS.mkdirTree(DATA_DIR);
@@ -318,6 +330,9 @@
     statsForm.addEventListener("submit", onStats);
     clearButton.addEventListener("click", onClear);
     window.addEventListener("hashchange", openFromHash);
+    window.addEventListener("focus", function () {
+      reload().then(refreshLinks);
+    });
     enable();
     setStatus(
       persistent
