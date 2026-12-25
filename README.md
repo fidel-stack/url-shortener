@@ -4,6 +4,7 @@
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white)
 ![Flask 3.1](https://img.shields.io/badge/flask-3.1-444444?logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/database-SQLite-0f80cc?logo=sqlite&logoColor=white)
+[![MIT license](https://img.shields.io/badge/license-MIT-6e40c9)](LICENSE)
 
 A small web API that turns long URLs into short links and counts the clicks on
 each one. Built with Flask and SQLite, with no ORM.
@@ -24,6 +25,7 @@ this repo's real Python code in your browser, so there is nothing to install.
 - [Design notes](#design-notes)
 - [Limitations](#limitations)
 - [Project layout](#project-layout)
+- [License](#license)
 
 ## Features
 
@@ -189,4 +191,9 @@ tests/
   test_demo_bridge.py    Live demo tests
 pyproject.toml           pytest settings
 requirements.txt         Flask and pytest
+LICENSE                  MIT license text
 ```
+
+## License
+
+Released under the [MIT License](LICENSE).
